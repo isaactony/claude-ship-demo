@@ -23,3 +23,9 @@ def test_customers_cannot_see_each_others_orders(client):
 def test_rejects_bad_quantity(client):
     r = client.post("/orders", json={"item": "mug", "quantity": 0, "unit_price_cents": 100}, headers=ALICE)
     assert r.status_code == 422
+
+
+def test_list_orders_filters_by_status(client):
+    client.post("/orders", json={"item": "mug", "quantity": 1, "unit_price_cents": 100}, headers=ALICE)
+    assert len(client.get("/orders?status=paid", headers=ALICE).json()) == 1
+    assert client.get("/orders?status=refunded", headers=ALICE).json() == []

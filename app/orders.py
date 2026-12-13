@@ -44,8 +44,14 @@ def get_order(order_id: int, customer=Depends(current_customer), conn=Depends(ge
 
 
 @router.get("")
-def list_orders(customer=Depends(current_customer), conn=Depends(get_conn)):
-    rows = conn.execute(
-        "SELECT * FROM orders WHERE customer_id = ? ORDER BY id", (customer["id"],)
-    ).fetchall()
+def list_orders(status: str | None = None, customer=Depends(current_customer), conn=Depends(get_conn)):
+    if status:
+        rows = conn.execute(
+            "SELECT * FROM orders WHERE customer_id = ? AND status = ? ORDER BY id",
+            (customer["id"], status),
+        ).fetchall()
+    else:
+        rows = conn.execute(
+            "SELECT * FROM orders WHERE customer_id = ? ORDER BY id", (customer["id"],)
+        ).fetchall()
     return [dict(r) for r in rows]
