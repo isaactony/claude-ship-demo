@@ -49,3 +49,15 @@ def list_orders(customer=Depends(current_customer), conn=Depends(get_conn)):
         "SELECT * FROM orders WHERE customer_id = ? ORDER BY id", (customer["id"],)
     ).fetchall()
     return [dict(r) for r in rows]
+
+
+@router.post("/{order_id}/cancel")
+def cancel_order(order_id: int, customer=Depends(current_customer), conn=Depends(get_conn)):
+    with transaction(conn):
+        cur = conn.execute(
+            "UPDATE orders SET status = 'cancelled' WHERE id = ? AND customer_id = ? AND status = 'paid'",
+            (order_id, customer["id"]),
+        )
+    if cur.rowcount == 0:
+        raise HTTPException(status_code=409, detail="order not found or not cancellable")
+    return {"id": order_id, "status": "cancelled"}
