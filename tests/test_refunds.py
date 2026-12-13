@@ -23,3 +23,11 @@ def test_customers_cannot_refund(client):
     oid = _order(client)
     r = client.post("/refunds", json={"order_id": oid, "amount_cents": 100, "reason": "please"}, headers=ALICE)
     assert r.status_code == 403
+
+
+def test_large_refund_needs_chargeback_reason(client):
+    oid = _order(client, qty=1, price=600_000)
+    r = client.post("/refunds", json={"order_id": oid, "amount_cents": 550_000, "reason": "damaged"}, headers=ADMIN)
+    assert r.status_code == 422
+    r = client.post("/refunds", json={"order_id": oid, "amount_cents": 550_000, "reason": "chargeback #881"}, headers=ADMIN)
+    assert r.status_code == 201
