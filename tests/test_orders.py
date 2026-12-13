@@ -23,3 +23,10 @@ def test_customers_cannot_see_each_others_orders(client):
 def test_rejects_bad_quantity(client):
     r = client.post("/orders", json={"item": "mug", "quantity": 0, "unit_price_cents": 100}, headers=ALICE)
     assert r.status_code == 422
+
+
+def test_receipt(client):
+    oid = client.post("/orders", json={"item": "mug", "quantity": 2, "unit_price_cents": 1250}, headers=ALICE).json()["id"]
+    receipt = client.get(f"/orders/{oid}/receipt", headers=ALICE).json()
+    assert receipt["billed_to"] == "alice@example.com"
+    assert receipt["total_cents"] == 2500
