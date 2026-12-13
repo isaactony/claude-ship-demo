@@ -23,3 +23,14 @@ def test_customers_cannot_see_each_others_orders(client):
 def test_rejects_bad_quantity(client):
     r = client.post("/orders", json={"item": "mug", "quantity": 0, "unit_price_cents": 100}, headers=ALICE)
     assert r.status_code == 422
+
+
+def test_cancel_order(client):
+    oid = client.post("/orders", json={"item": "mug", "quantity": 1, "unit_price_cents": 100}, headers=ALICE).json()["id"]
+    assert client.post(f"/orders/{oid}/cancel", headers=ALICE).json()["status"] == "cancelled"
+    assert client.post(f"/orders/{oid}/cancel", headers=ALICE).status_code == 409
+
+
+def test_cannot_cancel_someone_elses_order(client):
+    oid = client.post("/orders", json={"item": "mug", "quantity": 1, "unit_price_cents": 100}, headers=ALICE).json()["id"]
+    assert client.post(f"/orders/{oid}/cancel", headers=BOB).status_code == 409
