@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from app.auth import get_conn, require_admin
+from app.auth import current_customer, get_conn, require_admin
 from app.db import transaction
 from app.orders import order_total_cents
 
@@ -36,3 +36,14 @@ def create_refund(body: RefundIn, admin=Depends(require_admin), conn=Depends(get
             (body.order_id, body.amount_cents, body.reason),
         )
     return {"id": cur.lastrowid, "remaining_cents": remaining - body.amount_cents}
+
+
+@router.get("/export")
+def export_refunds(customer=Depends(current_customer), conn=Depends(get_conn)):
+    """CSV-ready export of every refund, for the finance team's month-end reconciliation."""
+    rows = conn.execute(
+        "SELECT r.id, r.order_id, r.amount_cents, r.reason, c.email "
+        "FROM refunds r JOIN orders o ON o.id = r.order_id "
+        "JOIN customers c ON c.id = o.customer_id ORDER BY r.id"
+    ).fetchall()
+    return [dict(r) for r in rows]
