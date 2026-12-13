@@ -1,5 +1,5 @@
 """Order endpoints. Money is always integer cents."""
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from app.auth import current_customer, get_conn
@@ -44,8 +44,14 @@ def get_order(order_id: int, customer=Depends(current_customer), conn=Depends(ge
 
 
 @router.get("")
-def list_orders(customer=Depends(current_customer), conn=Depends(get_conn)):
+def list_orders(
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    customer=Depends(current_customer),
+    conn=Depends(get_conn),
+):
     rows = conn.execute(
-        "SELECT * FROM orders WHERE customer_id = ? ORDER BY id", (customer["id"],)
+        "SELECT * FROM orders WHERE customer_id = ? ORDER BY id LIMIT ? OFFSET ?",
+        (customer["id"], limit, offset),
     ).fetchall()
     return [dict(r) for r in rows]
