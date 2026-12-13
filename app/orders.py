@@ -14,7 +14,7 @@ class OrderIn(BaseModel):
     unit_price_cents: int = Field(ge=0)
 
 
-def order_total_cents(quantity: int, unit_price_cents: int) -> int:
+def line_total_cents(quantity: int, unit_price_cents: int) -> int:
     return quantity * unit_price_cents
 
 
@@ -27,7 +27,7 @@ def create_order(body: OrderIn, customer=Depends(current_customer), conn=Depends
         )
     return {
         "id": cur.lastrowid,
-        "total_cents": order_total_cents(body.quantity, body.unit_price_cents),
+        "total_cents": line_total_cents(body.quantity, body.unit_price_cents),
     }
 
 
@@ -39,7 +39,7 @@ def get_order(order_id: int, customer=Depends(current_customer), conn=Depends(ge
     if row is None:
         raise HTTPException(status_code=404, detail="order not found")
     order = dict(row)
-    order["total_cents"] = order_total_cents(order["quantity"], order["unit_price_cents"])
+    order["total_cents"] = line_total_cents(order["quantity"], order["unit_price_cents"])
     return order
 
 

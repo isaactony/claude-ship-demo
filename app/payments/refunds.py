@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 
 from app.auth import get_conn, require_admin
 from app.db import transaction
-from app.orders import order_total_cents
+from app.orders import line_total_cents
 
 router = APIRouter(prefix="/refunds", tags=["refunds"])
 
@@ -22,7 +22,7 @@ def refundable_cents(conn, order_id: int) -> int:
     refunded = conn.execute(
         "SELECT COALESCE(SUM(amount_cents), 0) FROM refunds WHERE order_id = ?", (order_id,)
     ).fetchone()[0]
-    return order_total_cents(order["quantity"], order["unit_price_cents"]) - refunded
+    return line_total_cents(order["quantity"], order["unit_price_cents"]) - refunded
 
 
 @router.post("", status_code=201)
