@@ -26,6 +26,10 @@ CREATE TABLE IF NOT EXISTS orders (
     unit_price_cents INTEGER NOT NULL CHECK (unit_price_cents >= 0),
     status TEXT NOT NULL DEFAULT 'paid'
 );
+CREATE TABLE IF NOT EXISTS discount_codes (
+    code TEXT PRIMARY KEY,
+    percent_off INTEGER NOT NULL CHECK (percent_off BETWEEN 1 AND 100)
+);
 CREATE TABLE IF NOT EXISTS refunds (
     id INTEGER PRIMARY KEY,
     order_id INTEGER NOT NULL REFERENCES orders(id),
